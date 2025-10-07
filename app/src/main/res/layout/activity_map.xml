@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@android:color/white">
+
+    <!-- Logo -->
+    <ImageView
+        android:id="@+id/logoImageView"
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="40dp"
+        android:layout_marginBottom="30dp"
+        android:src="@drawable/img_logo_main_park_locator" />
+
+    <!-- Search Bar  -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:background="@android:color/white"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="20dp">
+
+        <EditText
+            android:id="@+id/searchEditText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Search a place"
+            android:padding="16dp"
+            android:drawableStart="@android:drawable/ic_menu_search"
+            android:background="@drawable/search_background"
+            android:textSize="16sp" />
+
+    </LinearLayout>
+
+    <!-- Map Container (will hold the Google Map) -->
+    <FrameLayout
+        android:id="@+id/mapContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- We'll add the Map Fragment here programmatically -->
+
+        <!-- Temporary overlay to show blue marker position -->
+        <ImageView
+            android:id="@+id/currentLocationMarker"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/img_marker_location_current"
+            android:layout_gravity="center"
+            android:contentDescription="Current location marker" />
+
+    </FrameLayout>
+
+</LinearLayout>
