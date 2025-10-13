@@ -1,24 +1,83 @@
 package com.example.assignmentthree;
 
-import android.os.Bundle;
+import static androidx.core.content.ContextCompat.startActivity;
 
-import androidx.activity.EdgeToEdge;
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+import androidx.appcompat.widget.AppCompatButton;
+
+import com.android.volley.Request;
+import com.android.volley.RequestQueue;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.Volley;
+
+import org.json.JSONObject;
 
 public class MainActivity extends AppCompatActivity {
+
+    private AppCompatButton startButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
+
+        initializeViews();
+        setupClickListeners();
+
+        // Test the weather API (remove this later)
+        testWeatherAPI();
+    }
+
+    private void setupClickListeners() {
+        startButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                // Navigate to MapActivity
+                Intent intent = new Intent(MainActivity.this, MapActivity.class);
+                startActivity(intent);
+            }
         });
+    }
+
+    private void initializeViews() {
+        startButton = findViewById(R.id.startButton);
+    }
+
+    private void testWeatherAPI() {
+        String url = ApiConfig.WEATHER_BASE_URL + "current.json?key=" +
+                ApiConfig.WEATHER_API_KEY + "&q=Auckland";
+
+        Log.d("WEATHER_TEST", "Testing URL: " + url);
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.GET,
+                url,
+                null,
+                new Response.Listener<JSONObject>() {
+                    @Override
+                    public void onResponse(JSONObject response) {
+                        Log.d("WEATHER_TEST", "SUCCESS! Response: " + response.toString());
+                        Toast.makeText(MainActivity.this, "Weather API is working!", Toast.LENGTH_SHORT).show();
+                    }
+                },
+                new Response.ErrorListener() {
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+                        Log.e("WEATHER_TEST", "ERROR: " + error.toString());
+                        Toast.makeText(MainActivity.this, "Weather API failed", Toast.LENGTH_SHORT).show();
+                    }
+                }
+        );
+
+        // Add to Volley queue
+        Volley.newRequestQueue(this).add(request);
     }
 }
