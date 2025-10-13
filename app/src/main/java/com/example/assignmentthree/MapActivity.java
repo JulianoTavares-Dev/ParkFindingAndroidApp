@@ -75,15 +75,15 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
         setContentView(R.layout.activity_map);
         Log.d(TAG, "onCreate: Activity created.");
 
-        // 1. Initialize Location and Places Services
+        // Initialise Location and Places Services
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
 
-        // Initialize the Places SDK using the key from BuildConfig
+        // Initialise the Places SDK using the key from BuildConfig
         if (!Places.isInitialized()) {
             Places.initialize(getApplicationContext(), BuildConfig.GOOGLE_MAPS_API_KEY);
         }
 
-        // 2. Load the Map Fragment
+        // Load the Map Fragment
         SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.map);
 
@@ -94,8 +94,7 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
             Toast.makeText(this, "Map Error: Fragment missing.", Toast.LENGTH_SHORT).show();
         }
 
-        // 3. Link the Search Functionality (Assuming your XML has an element with ID 'search_input')
-        // Replace R.id.search_input with the actual ID of your search view element.
+        // Link the Search Functionality (Assuming your XML has an element with ID 'search_input')
         findViewById(R.id.searchEditText).setOnClickListener(v -> startPlaceSearch());
     }
 
@@ -190,11 +189,9 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
         if (destinationLatLng == null) return;
 
         // Clear the map of previous search results (but keep the user's location marker)
-        // Note: For simplicity, this clears ALL markers. You might need to refine this
-        // if you want multiple fixed markers. For now, this is sufficient.
         mMap.clear();
 
-        // Place a RED marker for the destination (as required by the assignment)
+        // Place a RED marker for the destination
         mMap.addMarker(new MarkerOptions()
                 .position(destinationLatLng)
                 .title("Destination: " + place.getName())
@@ -203,20 +200,15 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
         // Move the camera to the destination
         mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(destinationLatLng, 15f));
 
-        // *** NEXT CRITICAL STEP *** //
-        // Now that you have the destination, you must find the 10 nearest parks.
         findNearbyParks(destinationLatLng);
     }
 
-    /**
-     * Stub for the next major implementation step: finding parks using Google Places Search API.
-     */
     private void findNearbyParks(LatLng center) {
         Log.d(TAG, "Starting search for nearby parks near: " + center.toString());
 
         // Define search parameters
         String locationString = center.latitude + "," + center.longitude;
-        int radius = 5000; // Search within 5km
+        int radius = 5000;
 
         // Construct the full URL using BuildConfig for the API Key
         String url = "https://maps.googleapis.com/maps/api/place/nearbysearch/json?" +
@@ -261,11 +253,11 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
                     JSONObject location = park.getJSONObject("geometry").getJSONObject("location");
                     double lat = location.getDouble("lat");
                     double lng = location.getDouble("lng");
-                    String placeId = park.getString("place_id"); // Crucial for getting details later
+                    String placeId = park.getString("place_id");
 
                     LatLng parkLatLng = new LatLng(lat, lng);
 
-                    // Place a GREEN marker (HUE_GREEN is the required color)
+                    // Place a GREEN marker (HUE_GREEN)
                     Marker parkMarker = mMap.addMarker(new MarkerOptions()
                             .position(parkLatLng)
                             .title(name)
@@ -294,13 +286,13 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
                 String placeId = (String) marker.getTag();
                 String parkName = marker.getTitle();
                 startDetailActivity(placeId, parkName);
-                return true; // Consume the event
+                return true;
             }
-            return false; // Let the default behavior occur (show info window)
+            return false;
         });
     }
 
-    // NOTE: You must create the DetailActivity.java file!
+    //StartDetailActivity
     private void startDetailActivity(String placeId, String parkName) {
         Intent intent = new Intent(MapActivity.this, ParkDetailActivity.class);
         // Pass the Place ID and Name to the DetailActivity
