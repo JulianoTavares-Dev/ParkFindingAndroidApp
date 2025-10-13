@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">AssignmentThree</string>
+
+    <string name="search_a_place">Search a place</string>
+    <string name="app_logo">Application Logo</string>
 </resources>
+
