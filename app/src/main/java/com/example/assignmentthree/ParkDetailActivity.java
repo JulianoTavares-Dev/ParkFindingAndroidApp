@@ -24,7 +24,8 @@ public class ParkDetailActivity extends AppCompatActivity {
     private static final String TAG = "ParkDetailActivity";
 
     private TextView parkNameTextView, addressTextView, hoursTextView,
-            weatherTextView, ratingTextView;
+            weatherTextView, ratingTextView, review1TextView, review2TextView,
+            review3TextView, review4TextView, review5TextView;
     private ImageView parkImageView;
 
     private String currentPlaceId;
@@ -48,6 +49,13 @@ public class ParkDetailActivity extends AppCompatActivity {
         weatherTextView = findViewById(R.id.weatherTextView);
         ratingTextView = findViewById(R.id.ratingTextView);
         parkImageView = findViewById(R.id.parkImageView);
+
+        //5 Reviews
+        review1TextView = findViewById(R.id.review1TextView);
+        review2TextView = findViewById(R.id.review2TextView);
+        review3TextView = findViewById(R.id.review3TextView);
+        review4TextView = findViewById(R.id.review4TextView);
+        review5TextView = findViewById(R.id.review5TextView);
     }
 
     // Get PLACE_ID and initiate Details API call
@@ -136,7 +144,14 @@ public class ParkDetailActivity extends AppCompatActivity {
             ratingTextView.setText("No ratings available");
         }
 
-        // TODO: Implement logic to display a maximum of 5 reviews from the "reviews" JSONArray
+        //Reviews
+        JSONArray reviewsArray = result.optJSONArray("reviews");
+        if (reviewsArray != null) {
+            displayReviews(reviewsArray);
+        } else {
+            // If no reviews are available in the JSON, hide the header/views if needed
+            Log.d(TAG, "No reviews found for this park.");
+        }
 
         // Extract coordinates (CRITICAL for next steps)
         JSONObject location = result.getJSONObject("geometry").getJSONObject("location");
@@ -226,5 +241,42 @@ public class ParkDetailActivity extends AppCompatActivity {
                 .placeholder(R.drawable.img_logo_main_park_locator)
                 .error(R.drawable.img_logo_main_park_locator)
                 .into(parkImageView);
+    }
+
+    // New method to process and display up to 5 reviews
+    private void displayReviews(JSONArray reviewsArray) throws JSONException {
+        // Collect all review TextViews into an array for easy iteration
+        TextView[] reviewTextViews = {
+                review1TextView, review2TextView, review3TextView,
+                review4TextView, review5TextView
+        };
+
+        // 1. Loop through the maximum number of reviews to display (5)
+        for (int i = 0; i < reviewTextViews.length; i++) {
+            TextView currentReviewView = reviewTextViews[i];
+
+            // 2. Check if the reviews array has an entry at this index
+            if (i < reviewsArray.length()) {
+                JSONObject review = reviewsArray.getJSONObject(i);
+
+                String author = review.optString("author_name", "Anonymous");
+                String text = review.optString("text", "No review text available.");
+                int rating = review.optInt("rating", -1); // Optional: if you want to display star rating
+
+                // Format the review text: Author, Rating, and the content
+                String reviewText = author;
+                if (rating != -1) {
+                    reviewText += String.format(" (%d/5 stars)", rating);
+                }
+                reviewText += ": " + text;
+
+                currentReviewView.setText(reviewText);
+                // Make the TextView visible since it has content
+                currentReviewView.setVisibility(android.view.View.VISIBLE);
+            } else {
+                // If we run out of reviews, ensure the remaining TextViews are hidden
+                currentReviewView.setVisibility(android.view.View.GONE);
+            }
+        }
     }
 }

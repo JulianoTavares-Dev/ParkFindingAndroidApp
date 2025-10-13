@@ -10,7 +10,6 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Logo at Top -->
         <ImageView
             android:id="@+id/logoImageView"
             android:layout_width="80dp"
@@ -19,7 +18,6 @@
             android:src="@drawable/img_logo_main_park_locator"
             android:layout_marginBottom="24dp" />
 
-        <!-- Centered Park Name -->
         <TextView
             android:id="@+id/parkNameTextView"
             android:layout_width="match_parent"
@@ -31,7 +29,6 @@
             android:textStyle="bold"
             android:layout_marginBottom="24dp" />
 
-        <!-- Space for Park Image -->
         <ImageView
             android:id="@+id/parkImageView"
             android:layout_width="match_parent"
@@ -40,7 +37,6 @@
             android:scaleType="centerCrop"
             android:layout_marginBottom="24dp" />
 
-        <!-- Address Section -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -59,7 +55,6 @@
             android:textSize="16sp"
             android:layout_marginBottom="24dp" />
 
-        <!-- Hours Section -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -78,7 +73,6 @@
             android:textSize="16sp"
             android:layout_marginBottom="24dp" />
 
-        <!-- Current Weather Section -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -97,11 +91,10 @@
             android:textSize="16sp"
             android:layout_marginBottom="24dp" />
 
-        <!-- Rating & Reviews Section -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Rating &amp; Reviews:"
+            android:text="Rating:"
             android:textColor="@android:color/black"
             android:textSize="18sp"
             android:textStyle="bold"
@@ -116,6 +109,80 @@
             android:textSize="16sp"
             android:layout_marginBottom="24dp" />
 
+        <TextView
+            android:id="@+id/reviewsHeaderTextView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Top User Reviews (Max 5):"
+            android:textColor="@android:color/black"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp" />
+
+        <LinearLayout
+            android:id="@+id/reviewsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="24dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <TextView
+                android:id="@+id/review1TextView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#333333"
+                android:textSize="14sp"
+                android:paddingBottom="8dp"
+                android:paddingTop="8dp"
+                android:background="@drawable/review_background"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/review2TextView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#333333"
+                android:textSize="14sp"
+                android:paddingBottom="8dp"
+                android:paddingTop="8dp"
+                android:background="@drawable/review_background"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/review3TextView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#333333"
+                android:textSize="14sp"
+                android:paddingBottom="8dp"
+                android:paddingTop="8dp"
+                android:background="@drawable/review_background"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/review4TextView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#333333"
+                android:textSize="14sp"
+                android:paddingBottom="8dp"
+                android:paddingTop="8dp"
+                android:background="@drawable/review_background"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/review5TextView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#333333"
+                android:textSize="14sp"
+                android:paddingBottom="8dp"
+                android:paddingTop="8dp"
+                android:background="@drawable/review_background"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 
 </ScrollView>
