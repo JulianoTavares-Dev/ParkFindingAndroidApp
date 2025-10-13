@@ -11,6 +11,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
 
+import com.android.volley.BuildConfig;
 import com.android.volley.Request;
 import com.android.volley.RequestQueue;
 import com.android.volley.Response;
@@ -51,9 +52,12 @@ public class MainActivity extends AppCompatActivity {
         startButton = findViewById(R.id.startButton);
     }
 
+    String weatherKey = com.example.assignmentthree.BuildConfig.WEATHER_API_KEY;
+
     private void testWeatherAPI() {
-        String url = ApiConfig.WEATHER_BASE_URL + "current.json?key=" +
-                ApiConfig.WEATHER_API_KEY + "&q=Auckland";
+        // NEW code using the auto-generated BuildConfig class
+        String url = "https://api.weatherapi.com/v1/" + "current.json?key=" +
+                com.example.assignmentthree.BuildConfig.WEATHER_API_KEY + "&q=Auckland";
 
         Log.d("WEATHER_TEST", "Testing URL: " + url);
 
