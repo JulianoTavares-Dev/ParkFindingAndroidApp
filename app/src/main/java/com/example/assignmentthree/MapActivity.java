@@ -24,6 +24,7 @@ import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.SupportMapFragment;
+import com.google.android.gms.maps.model.BitmapDescriptor;
 import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.Marker;
@@ -48,6 +49,10 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
 
     private GoogleMap mMap;
     private FusedLocationProviderClient fusedLocationClient;
+
+    private BitmapDescriptor blueLocationIcon;
+    private BitmapDescriptor redDestinationIcon;
+    private BitmapDescriptor greenParkIcon;
 
     // Launcher to handle the result from the Places Autocomplete search activity
     private final ActivityResultLauncher<Intent> searchResultLauncher =
@@ -105,6 +110,10 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
 
         // Start the permission check flow
         checkLocationPermission();
+
+        blueLocationIcon = BitmapDescriptorFactory.fromResource(R.drawable.img_marker_location_current);
+        redDestinationIcon = BitmapDescriptorFactory.fromResource(R.drawable.img_marker_location_searched);
+        greenParkIcon = BitmapDescriptorFactory.fromResource(R.drawable.img_marker_location_park);
     }
 
     /*
@@ -152,7 +161,8 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
                         // Add the required permanent user marker (blue marker is default)
                         mMap.addMarker(new MarkerOptions()
                                 .position(currentLatLng)
-                                .title("Your Current Location"));
+                                .title("Your Current Location")
+                                .icon(blueLocationIcon));
                     } else {
                         Toast.makeText(this, "Could not find current location.", Toast.LENGTH_SHORT).show();
                     }
@@ -195,7 +205,7 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
         mMap.addMarker(new MarkerOptions()
                 .position(destinationLatLng)
                 .title("Destination: " + place.getName())
-                .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED)));
+                .icon(redDestinationIcon));
 
         // Move the camera to the destination
         mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(destinationLatLng, 15f));
@@ -261,7 +271,7 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
                     Marker parkMarker = mMap.addMarker(new MarkerOptions()
                             .position(parkLatLng)
                             .title(name)
-                            .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN)));
+                            .icon(greenParkIcon));
 
                     // Store the Place ID with the marker for use in DetailActivity
                     parkMarker.setTag(placeId);
