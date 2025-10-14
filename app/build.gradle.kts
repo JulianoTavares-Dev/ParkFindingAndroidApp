@@ -16,6 +16,10 @@ android {
     namespace = "com.example.assignmentthree"
     compileSdk = 34
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         applicationId = "com.example.assignmentthree"
         minSdk = 24
@@ -24,6 +28,15 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // 1. Get the values safely and assign to variables, assuming clean input now.
+        val weatherKey = localProperties.getProperty("WEATHER_API_KEY")?.trim() ?: ""
+        val mapsKey = localProperties.getProperty("GOOGLE_MAPS_API_KEY")?.trim() ?: ""
+
+        // 2. Inject, using explicit quotes for the String literal.
+        // This syntax ensures the generated Java code is always: public static final String KEY = "VALUE";
+        buildConfigField("String", "WEATHER_API_KEY", "\"$weatherKey\"")
+        buildConfigField("String", "GOOGLE_MAPS_API_KEY", "\"$mapsKey\"")
 
         // This line directly injects the API key into the manifest
         manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = localProperties.getProperty("GOOGLE_MAPS_API_KEY") ?: ""
@@ -49,6 +62,10 @@ dependencies {
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("com.google.android.gms:play-services-maps:18.2.0")
+    implementation("com.google.android.gms:play-services-location:21.0.1")
+    implementation("com.google.android.libraries.places:places:3.4.0")
+    implementation("com.squareup.picasso:picasso:2.8")
+    implementation("androidx.activity:activity-ktx:1.9.0")
     implementation("com.android.volley:volley:1.2.1")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
