@@ -1,14 +1,11 @@
 package com.example.assignmentthree;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -18,6 +15,7 @@ import android.widget.Toast;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.Volley;
+import com.google.android.gms.common.api.Status;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.maps.CameraUpdateFactory;
@@ -32,8 +30,8 @@ import com.google.android.gms.maps.model.MarkerOptions;
 
 import com.google.android.libraries.places.api.Places;
 import com.google.android.libraries.places.api.model.Place;
-import com.google.android.libraries.places.widget.Autocomplete;
-import com.google.android.libraries.places.widget.model.AutocompleteActivityMode;
+import com.google.android.libraries.places.widget.AutocompleteSupportFragment;
+import com.google.android.libraries.places.widget.listener.PlaceSelectionListener;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -41,7 +39,12 @@ import org.json.JSONObject;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
+/**
+ * The main screen of the application. Displays a Google Map, handles user location,
+ * provides a search bar for destinations, and shows nearby parks.
+ */
 public class MapActivity extends AppCompatActivity implements OnMapReadyCallback {
 
     private static final String TAG = "MapActivity";
@@ -50,29 +53,10 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
     private GoogleMap mMap;
     private FusedLocationProviderClient fusedLocationClient;
 
+    // Custom icons for the map markers.
     private BitmapDescriptor blueLocationIcon;
     private BitmapDescriptor redDestinationIcon;
     private BitmapDescriptor greenParkIcon;
-
-    // Launcher to handle the result from the Places Autocomplete search activity
-    private final ActivityResultLauncher<Intent> searchResultLauncher =
-            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
-                    result -> {
-                        if (result.getResultCode() == Activity.RESULT_OK) {
-                            Intent data = result.getData();
-                            if (data != null) {
-                                Place place = Autocomplete.getPlaceFromIntent(data);
-                                Log.d(TAG, "Place selected: " + place.getName());
-
-                                // Handle the selected destination (place marker, move camera)
-                                onDestinationSelected(place);
-                            }
-                        } else if (result.getResultCode() == Activity.RESULT_CANCELED) {
-                            Log.d(TAG, "Autocomplete search cancelled.");
-                        } else {
-                            Log.e(TAG, "Autocomplete failed with code: " + result.getResultCode());
-                        }
-                    });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -80,15 +64,18 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
         setContentView(R.layout.activity_map);
         Log.d(TAG, "onCreate: Activity created.");
 
-        // Initialise Location and Places Services
+        // Initialize the location client for retrieving the device's location.
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
 
-        // Initialise the Places SDK using the key from BuildConfig
+        // Initialize the Google Places SDK if it hasn't been already.
         if (!Places.isInitialized()) {
             Places.initialize(getApplicationContext(), BuildConfig.GOOGLE_MAPS_API_KEY);
         }
 
-        // Load the Map Fragment
+        // Set up the integrated search bar fragment.
+        setupAutocompleteFragment();
+
+        // Obtain the SupportMapFragment and request notification when the map is ready to be used.
         SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.map);
 
@@ -98,67 +85,85 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
             Log.e(TAG, "onCreate: Error! MapFragment not found!");
             Toast.makeText(this, "Map Error: Fragment missing.", Toast.LENGTH_SHORT).show();
         }
-
-        // Link the Search Functionality (Assuming your XML has an element with ID 'search_input')
-        findViewById(R.id.searchEditText).setOnClickListener(v -> startPlaceSearch());
     }
 
+    /**
+     * This callback is triggered when the map is ready to be used.
+     * This is the main entry point for all map-related logic.
+     * @param googleMap The GoogleMap instance.
+     */
     @Override
     public void onMapReady(@NonNull GoogleMap googleMap) {
         mMap = googleMap;
         Log.d(TAG, "onMapReady: Map is ready. Checking permissions.");
 
-        // Start the permission check flow
-        checkLocationPermission();
-
+        // Load custom marker icons from drawable resources.
         blueLocationIcon = BitmapDescriptorFactory.fromResource(R.drawable.img_marker_location_current);
         redDestinationIcon = BitmapDescriptorFactory.fromResource(R.drawable.img_marker_location_searched);
         greenParkIcon = BitmapDescriptorFactory.fromResource(R.drawable.img_marker_location_park);
+
+        // Begin the process of checking for location permissions.
+        checkLocationPermission();
+
+        // Set up the listener for when a user clicks on a marker.
+        setupMarkerClickListener();
     }
 
-    /*
-     * LOCATION PERMISSION AND RETRIEVAL LOGIC
+    // --- LOCATION PERMISSION AND RETRIEVAL LOGIC ---
+
+    /**
+     * Checks if the app has been granted ACCESS_FINE_LOCATION permission.
+     * If permission is granted, it proceeds to get the user's location.
+     * If not, it requests the permission from the user.
      */
     private void checkLocationPermission() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED) {
             enableMyLocation();
         } else {
+            // Request the permission. The result will be handled in onRequestPermissionsResult.
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.ACCESS_FINE_LOCATION},
                     LOCATION_PERMISSION_REQUEST_CODE);
         }
     }
 
+    /**
+     * Callback for the result from requesting permissions.
+     */
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == LOCATION_PERMISSION_REQUEST_CODE) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                // Permission was granted.
                 enableMyLocation();
             } else {
+                // Permission was denied. Show a message and default to a fallback location.
                 Toast.makeText(this, "Location permission denied. Using default map location.", Toast.LENGTH_LONG).show();
-                // Default location if permission is denied
-                LatLng defaultLocation = new LatLng(-37.7870, 175.2793);
+                LatLng defaultLocation = new LatLng(-37.7870, 175.2793); // Hamilton, NZ
                 mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(defaultLocation, 12f));
             }
         }
     }
 
+    /**
+     * Called when location permission has been granted. Gets the last known location
+     * of the device and moves the camera to that position.
+     */
     private void enableMyLocation() throws SecurityException {
         if (mMap == null) return;
 
+        // Show the blue dot on the user's location.
         mMap.setMyLocationEnabled(true);
 
+        // Fetch the last known location.
         fusedLocationClient.getLastLocation()
                 .addOnSuccessListener(this, location -> {
                     if (location != null) {
                         LatLng currentLatLng = new LatLng(location.getLatitude(), location.getLongitude());
-
-                        // Center map on user location
+                        // Move camera to the user's location and add a custom marker.
                         mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(currentLatLng, 15f));
-
-                        // Add the required permanent user marker (blue marker is default)
                         mMap.addMarker(new MarkerOptions()
                                 .position(currentLatLng)
                                 .title("Your Current Location")
@@ -171,56 +176,83 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
     }
 
 
-    /*
-     * PLACES AUTOCOMPLETE SEARCH LOGIC
+    // --- PLACES AUTOCOMPLETE SEARCH LOGIC ---
+
+    /**
+     * Initializes the AutocompleteSupportFragment, sets its properties,
+     * and sets up a listener to handle when a place is selected.
      */
-    private void startPlaceSearch() {
-        // Define the fields to retrieve (Name, Lat/Lng, Address are essential)
-        List<Place.Field> fields = Arrays.asList(
+    private void setupAutocompleteFragment() {
+        AutocompleteSupportFragment autocompleteFragment = (AutocompleteSupportFragment)
+                getSupportFragmentManager().findFragmentById(R.id.autocomplete_fragment);
+
+        if (autocompleteFragment == null) {
+            Log.e(TAG, "Autocomplete fragment not found!");
+            return;
+        }
+
+        // Specify the types of place data to return.
+        autocompleteFragment.setPlaceFields(Arrays.asList(
                 Place.Field.ID,
                 Place.Field.NAME,
                 Place.Field.LAT_LNG,
-                Place.Field.ADDRESS);
+                Place.Field.ADDRESS));
 
-        // Build the Autocomplete Intent
-        Intent intent = new Autocomplete.IntentBuilder(
-                AutocompleteActivityMode.OVERLAY, fields)
-                .setCountry("NZ") // Optional: Restrict search to New Zealand
-                .build(this);
+        // Set custom text and country bias.
+        autocompleteFragment.setHint("Search a place");
+        autocompleteFragment.setCountry("NZ");
 
-        searchResultLauncher.launch(intent);
+        // Set up a listener to be notified when a place is selected.
+        autocompleteFragment.setOnPlaceSelectedListener(new PlaceSelectionListener() {
+            @Override
+            public void onPlaceSelected(@NonNull Place place) {
+                Log.d(TAG, "Place selected: " + place.getName());
+                onDestinationSelected(place);
+            }
+
+            @Override
+            public void onError(@NonNull Status status) {
+                Log.e(TAG, "An error occurred during place selection: " + status);
+                Toast.makeText(MapActivity.this, "Search error: " + status.getStatusMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     /**
-     * Called when a destination is successfully selected via the search bar.
+     * Handles the event of a destination being selected from the search bar.
+     * It clears the map, places a red marker at the destination, and initiates a search for nearby parks.
+     * @param place The Place object selected by the user.
      */
     private void onDestinationSelected(Place place) {
         LatLng destinationLatLng = place.getLatLng();
         if (destinationLatLng == null) return;
 
-        // Clear the map of previous search results (but keep the user's location marker)
         mMap.clear();
 
-        // Place a RED marker for the destination
+        // Add a red marker for the selected destination.
         mMap.addMarker(new MarkerOptions()
                 .position(destinationLatLng)
                 .title("Destination: " + place.getName())
                 .icon(redDestinationIcon));
 
-        // Move the camera to the destination
         mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(destinationLatLng, 15f));
 
+        // Trigger the search for nearby parks.
         findNearbyParks(destinationLatLng);
     }
 
+    // --- NEARBY PARK SEARCH LOGIC ---
+
+    /**
+     * Performs a Nearby Search request to the Google Places API to find parks
+     * within a 5km radius of the given center point.
+     * @param center The LatLng coordinates of the search center.
+     */
     private void findNearbyParks(LatLng center) {
         Log.d(TAG, "Starting search for nearby parks near: " + center.toString());
 
-        // Define search parameters
         String locationString = center.latitude + "," + center.longitude;
-        int radius = 5000;
-
-        // Construct the full URL using BuildConfig for the API Key
+        int radius = 5000; // 5km radius
         String url = "https://maps.googleapis.com/maps/api/place/nearbysearch/json?" +
                 "location=" + locationString +
                 "&radius=" + radius +
@@ -229,52 +261,48 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
 
         Log.d(TAG, "Places Search URL: " + url);
 
+        // Create a Volley request to fetch the park data.
         JsonObjectRequest parksRequest = new JsonObjectRequest(
-                Request.Method.GET,
-                url,
-                null,
-                response -> {
-                    Log.d(TAG, "Nearby Search Success. Parsing parks.");
-                    parseAndDisplayParks(response);
-                },
-                error -> {
+                Request.Method.GET, url, null,
+                this::parseAndDisplayParks, // On success, parse the response.
+                error -> { // On error, log and show a message.
                     Log.e(TAG, "Nearby Search Error: " + error.toString());
                     Toast.makeText(this, "Failed to load parks: " + error.getMessage(), Toast.LENGTH_LONG).show();
                 }
         );
 
-        // Add the request to the RequestQueue
         Volley.newRequestQueue(this).add(parksRequest);
     }
 
+    /**
+     * Parses the JSON response from the Nearby Search API and adds markers for each park to the map.
+     * @param response The JSON response from the API.
+     */
     private void parseAndDisplayParks(JSONObject response) {
         try {
-            // The results are usually in a JSON Array named "results"
-            if (response.getString("status").equals("OK")) {
+            if (Objects.equals(response.getString("status"), "OK")) {
                 JSONArray results = response.getJSONArray("results");
-
                 int parksCount = 0;
-                // Iterate and display a maximum of 10 parks
+
+                // Loop through the results and add up to 10 park markers.
                 for (int i = 0; i < results.length() && parksCount < 10; i++) {
                     JSONObject park = results.getJSONObject(i);
-
-                    // Extract Name and Location
                     String name = park.getString("name");
                     JSONObject location = park.getJSONObject("geometry").getJSONObject("location");
                     double lat = location.getDouble("lat");
                     double lng = location.getDouble("lng");
                     String placeId = park.getString("place_id");
-
                     LatLng parkLatLng = new LatLng(lat, lng);
 
-                    // Place a GREEN marker (HUE_GREEN)
                     Marker parkMarker = mMap.addMarker(new MarkerOptions()
                             .position(parkLatLng)
                             .title(name)
                             .icon(greenParkIcon));
 
-                    // Store the Place ID with the marker for use in DetailActivity
-                    parkMarker.setTag(placeId);
+                    // Attach the unique Place ID to the marker. This is used to fetch details later.
+                    if (parkMarker != null) {
+                        parkMarker.setTag(placeId);
+                    }
 
                     Log.d(TAG, "Park found: " + name);
                     parksCount++;
@@ -287,27 +315,43 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
             Log.e(TAG, "JSON Parsing Error: " + e.getMessage());
             Toast.makeText(this, "Error parsing park data.", Toast.LENGTH_LONG).show();
         }
+    }
 
-        // Set a listener for when a green park marker is clicked
+    // --- MARKER CLICK HANDLING ---
+
+    /**
+     * Sets up a universal click listener for all markers on the map.
+     */
+    private void setupMarkerClickListener() {
         mMap.setOnMarkerClickListener(marker -> {
-            // Check if the clicked marker is a park (green marker)
+            // Check if the marker has a Place ID attached (meaning it's a park).
             if (marker.getTag() != null) {
-                // This is a park marker, start the DetailActivity
                 String placeId = (String) marker.getTag();
                 String parkName = marker.getTitle();
-                startDetailActivity(placeId, parkName);
+
+                // If it's a park marker, open the detail activity.
+                if (placeId != null && parkName != null) {
+                    startDetailActivity(placeId, parkName);
+                }
+                // Return true to indicate we have handled the event and prevent the default info window.
                 return true;
             }
+
+            // For other markers (like the red destination), allow the default info window to show.
             return false;
         });
     }
 
-    //StartDetailActivity
+    /**
+     * Creates and starts an intent to open the ParkDetailActivity.
+     * @param placeId The unique Google Place ID for the park.
+     * @param parkName The name of the park.
+     */
     private void startDetailActivity(String placeId, String parkName) {
         Intent intent = new Intent(MapActivity.this, ParkDetailActivity.class);
-        // Pass the Place ID and Name to the DetailActivity
         intent.putExtra("PLACE_ID", placeId);
         intent.putExtra("PARK_NAME", parkName);
         startActivity(intent);
     }
 }
+
