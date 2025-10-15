@@ -2,6 +2,11 @@ package com.example.assignmentthree;
 
 import java.io.Serializable;
 
+/**
+ * Represents a Park object containing basic details such as name, address coordinates, rating, and opening hours.
+ * Implements Serializable so it can be passed between activities via Intents
+ */
+
 public class Park implements Serializable {
     private String name;
     private String address;
@@ -20,6 +25,7 @@ public class Park implements Serializable {
         this.longitude = longitude;
     }
 
+
     // Getters and setters
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
@@ -29,6 +35,7 @@ public class Park implements Serializable {
 
     public String getOpeningHours() { return openingHours; }
     public void setOpeningHours(String openingHours) { this.openingHours = openingHours; }
+
 
     public double getRating() { return rating; }
     public void setRating(double rating) { this.rating = rating; }
@@ -42,6 +49,11 @@ public class Park implements Serializable {
     public double getLongitude() { return longitude; }
     public void setLongitude(double longitude) { this.longitude = longitude; }
 
+
     public String getPlaceId() { return placeId; }
     public void setPlaceId(String placeId) { this.placeId = placeId; }
 }
+
+
+
+

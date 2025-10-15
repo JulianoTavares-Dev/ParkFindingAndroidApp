@@ -6,25 +6,34 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
 
 /**
- * The entry point of the application. Displays a splash screen with a logo
- * and a "Start" button to navigate to the main map screen.
+ * mainActivity serves as the entry pointt of the app
+ * displays a splash screen with a logo and  button to start the main map screen
  */
 public class MainActivity extends AppCompatActivity {
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // sets the ui layout from XML
         setContentView(R.layout.activity_main);
 
-        // Find the start button in the layout.
+        // Gets a reference to the start button from the layout
         AppCompatButton startButton = findViewById(R.id.startButton);
 
-        // Set a listener to handle clicks on the start button.
+        // Set a click listener for the start button
         startButton.setOnClickListener(v -> {
-            // When the button is clicked, create an intent to open the MapActivity.
+            // Create an Intent to navigate from MainActivity to MapActivity
             Intent intent = new Intent(MainActivity.this, MapActivity.class);
+            // Launch the MapActivity
             startActivity(intent);
         });
+
     }
+
+
 }
+
+
+
 
